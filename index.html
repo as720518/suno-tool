@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suno 創作工具</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #242424;
+    --border: #2e2e2e;
+    --text: #e8e8e8;
+    --text-dim: #888;
+    --accent: #f0c040;
+    --accent2: #e07830;
+    --tag-bg: #1e1e1e;
+    --tag-active: #f0c040;
+    --tag-active-text: #0f0f0f;
+    --radius: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 16.8px;
+  }
+
+  /* ── 頂部導覽 ── */
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 0 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .nav-logo {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+    padding: 14px 0;
+    margin-right: 20px;
+    flex-shrink: 0;
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 0;
+    flex: 1;
+  }
+
+  .nav-tab {
+    padding: 14px 18px;
+    cursor: pointer;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-weight: 500;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    user-select: none;
+    white-space: nowrap;
+  }
+
+  .nav-tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .nav-tab:hover:not(.active) {
+    color: var(--text);
+  }
+
+  /* ── 頁面容器 ── */
+  .page { display: none; padding: 16px; max-width: 600px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* ── 頁面標題 ── */
+  .page-header {
+    margin-bottom: 20px;
+  }
+
+  .page-title {
+    font-size: 20px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .page-desc {
+    color: var(--text-dim);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  /* ── 分類區塊 ── */
+  .category {
+    margin-bottom: 20px;
+  }
+
+  .category-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .category-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .sub-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin: 8px 0 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tag {
+    padding: 7px 14px;
+    border-radius: var(--radius);
+    background: var(--tag-bg);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 15px;
+    color: var(--text-dim);
+    transition: all 0.15s;
+    user-select: none;
+    line-height: 1.5;
+  }
+
+  .tag:hover {
+    border-color: #555;
+    color: var(--text);
+  }
+
+  .tag.active {
+    background: var(--tag-active);
+    color: var(--tag-active-text);
+    border-color: var(--tag-active);
+    font-weight: 600;
+  }
+
+  /* ── 輸出框 ── */
+  .output-area {
+    position: sticky;
+    bottom: 0;
+    background: var(--bg);
+    padding: 12px 0 0;
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+  }
+
+  .output-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    min-height: 52px;
+    font-size: 15px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    word-break: break-all;
+    margin-bottom: 10px;
+  }
+
+  .output-box.has-content {
+    color: var(--text);
+  }
+
+  .output-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn {
+    padding: 10px 18px;
+    border-radius: var(--radius);
+    border: none;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0f0f0f;
+    flex: 1;
+  }
+
+  .btn-primary:hover { background: #ffd060; }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover { border-color: #555; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+
+  .btn-ghost:hover { color: var(--text); border-color: #555; }
+
+  /* ── 歌詞編輯器 ── */
+  .lyrics-editor {
+    margin-bottom: 80px;
+  }
+
+  .lyric-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+    margin-bottom: 8px;
+    transition: border-color 0.2s;
+  }
+
+  .lyric-row:focus-within {
+    border-color: #555;
+  }
+
+  .lyric-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .lyric-num {
+    font-size: 10px;
+    color: var(--text-dim);
+    width: 16px;
+    flex-shrink: 0;
+    text-align: center;
+  }
+
+  .lyric-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    padding: 0;
+  }
+
+  .lyric-input::placeholder { color: #444; }
+
+  .lyric-del {
+    background: transparent;
+    border: none;
+    color: #444;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 0 2px;
+    line-height: 1;
+    transition: color 0.15s;
+    flex-shrink: 0;
+  }
+
+  .lyric-del:hover { color: #e05050; }
+
+  .lyric-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-left: 24px;
+  }
+
+  .lyric-tag {
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-dim);
+    transition: all 0.12s;
+    user-select: none;
+  }
+
+  .lyric-tag:hover {
+    border-color: #555;
+    color: var(--text);
+  }
+
+  .lyric-tag.active {
+    background: rgba(240,192,64,0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .add-row-btn {
+    width: 100%;
+    padding: 10px;
+    background: transparent;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 12px;
+    font-family: inherit;
+    transition: all 0.15s;
+    margin-bottom: 8px;
+  }
+
+  .add-row-btn:hover {
+    border-color: #555;
+    color: var(--text);
+  }
+
+  /* 歌詞輸出 */
+  .lyrics-output-area {
+    position: sticky;
+    bottom: 0;
+    background: var(--bg);
+    padding: 12px 0 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .lyrics-output-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    min-height: 80px;
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 2;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 140px;
+    overflow-y: auto;
+    margin-bottom: 10px;
+  }
+
+  .lyrics-output-box.has-content { color: var(--text); }
+
+  /* 標籤群組標題 */
+  .tag-group-title {
+    font-size: 10px;
+    color: #555;
+    margin: 6px 0 3px 24px;
+    letter-spacing: 0.05em;
+  }
+
+  /* 弧線卡片 */
+  .arc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .arc-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .arc-card:hover { border-color: #555; }
+
+  .arc-card.active {
+    border-color: var(--accent);
+    background: rgba(240,192,64,0.08);
+  }
+
+  .arc-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .arc-card.active .arc-name { color: var(--accent); }
+
+  .arc-bar {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-bottom: 6px;
+    height: 20px;
+  }
+
+  .arc-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .arc-dot.low  { background: #555; margin-top: 8px; }
+  .arc-dot.mid  { background: var(--accent2); margin-top: 0px; }
+  .arc-dot.high { background: var(--accent); margin-top: -8px; }
+
+  .arc-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .arc-desc {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+    line-height: 1.4;
+  }
+
+  .arc-struct {
+    font-size: 10px;
+    color: #555;
+    font-family: monospace;
+  }
+
+  .arc-card.active .arc-struct { color: rgba(240,192,64,0.6); }
+
+  /* 段落標題行 */
+  .section-header-row {
+    background: rgba(240,192,64,0.06);
+    border: 1px solid rgba(240,192,64,0.2);
+    border-radius: var(--radius);
+    padding: 6px 12px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+  /* 標籤收合 */
+  .lyric-tags-wrapper { overflow: hidden; }
+  .lyric-tags-wrapper.collapsed { display: none; }
+
+  .lyric-expand-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-dim);
+    font-size: 11px;
+    padding: 2px 8px;
+    cursor: pointer;
+    font-family: inherit;
+    flex-shrink: 0;
+    transition: all 0.12s;
+  }
+  .lyric-expand-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* 段落選擇列 */
+  .section-picker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px;
+    background: rgba(240,192,64,0.05);
+    border: 1px solid rgba(240,192,64,0.2);
+    border-radius: var(--radius);
+    margin-bottom: 4px;
+    margin-top: 12px;
+  }
+
+  .picker-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  .picker-btn {
+    padding: 3px 10px;
+    border-radius: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-dim);
+    transition: all 0.12s;
+    user-select: none;
+  }
+
+  .picker-btn:hover { border-color: #555; color: var(--text); }
+
+  .picker-btn.active {
+    background: rgba(240,192,64,0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* 貼上歌詞區 */
+  .paste-area {
+    background: var(--surface);
+    border: 1px dashed var(--accent);
+    border-radius: var(--radius);
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+
+  .paste-area textarea {
+    width: 100%;
+    min-height: 100px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    padding: 10px;
+    resize: vertical;
+    outline: none;
+    line-height: 1.7;
+  }
+
+  .paste-area textarea::placeholder { color: #444; }
+  .paste-area textarea:focus { border-color: #555; }
+
+  /* API Key bar */
+  .key-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .key-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .key-label {
+    font-size: 12px;
+    color: var(--text-dim);
+    flex-shrink: 0;
+    width: 72px;
+  }
+  .key-row input, .key-row select {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 12px;
+    padding: 5px 8px;
+    outline: none;
+    font-family: monospace;
+  }
+  .key-row select { font-family: inherit; cursor: pointer; }
+  .key-row input:focus, .key-row select:focus { border-color: #555; }
+  .btn-key-save, .btn-key-clear {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-dim);
+    font-size: 11px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-family: inherit;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .btn-key-save:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-key-clear:hover { border-color: #e05050; color: #e05050; }
+  .key-status { font-size: 11px; color: var(--text-dim); }
+  .key-status.ok { color: #4ade80; }
+  .key-status.err { color: #f87171; }
+
+  .btn-ai {
+    background: linear-gradient(135deg, #7c3aed, #a855f7);
+    color: #fff;
+    flex: 1;
+  }
+  .btn-ai:hover { background: linear-gradient(135deg, #6d28d9, #9333ea); }
+  .btn-ai:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .copy-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--accent);
+    color: #0f0f0f;
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .copy-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<!-- 導覽列 -->
+<nav class="nav">
+  <div class="nav-logo">🎵 Suno 工具</div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="switchPage('style')">🎨 風格產生器</div>
+    <div class="nav-tab" onclick="switchPage('lyrics')">✍️ 歌詞編輯器</div>
+  </div>
+</nav>
+
+<!-- API Key 設定 -->
+<div class="key-bar" id="key-bar">
+  <div class="key-row">
+    <span class="key-label">🤖 Anthropic</span>
+    <input type="password" id="key-anthropic" placeholder="sk-ant-…" autocomplete="off">
+    <button class="btn-key-save" onclick="saveKey('anthropic')">儲存</button>
+    <button class="btn-key-clear" onclick="clearKey('anthropic')">清除</button>
+  </div>
+  <div class="key-row">
+    <span class="key-label">🟢 OpenAI</span>
+    <input type="password" id="key-openai" placeholder="sk-…" autocomplete="off">
+    <button class="btn-key-save" onclick="saveKey('openai')">儲存</button>
+    <button class="btn-key-clear" onclick="clearKey('openai')">清除</button>
+  </div>
+  <div class="key-row">
+    <span class="key-label">使用</span>
+    <select id="ai-provider">
+      <option value="anthropic">Anthropic Claude</option>
+      <option value="openai">OpenAI GPT-4o</option>
+    </select>
+  </div>
+  <div class="key-status" id="key-status"></div>
+</div>
+
+<!-- ═══════════ 頁面一：風格產生器 ═══════════ -->
+<div class="page active" id="page-style">
+  <div class="page-header">
+    <div class="page-title">🎲 風格產生器</div>
+    <div class="page-desc">點選關鍵詞，組合你的風格提示詞，或按「試試好手氣」隨機生成</div>
+  </div>
+
+  <!-- 曲風 -->
+  <div class="category">
+    <div class="category-label">曲風 Genre</div>
+    <div class="tags" id="genre">
+      <div class="tag" data-cat="genre" data-value="Chinese Traditional">中國古風</div>
+      <div class="tag" data-cat="genre" data-value="J-Pop">日系流行</div>
+      <div class="tag" data-cat="genre" data-value="K-Pop">韓系流行</div>
+      <div class="tag" data-cat="genre" data-value="Mandopop">華語流行</div>
+      <div class="tag" data-cat="genre" data-value="EDM">EDM 電音</div>
+      <div class="tag" data-cat="genre" data-value="Lo-fi">Lo-fi</div>
+      <div class="tag" data-cat="genre" data-value="Folk">民謠</div>
+      <div class="tag" data-cat="genre" data-value="Dark Rock">暗黑搖滾</div>
+      <div class="tag" data-cat="genre" data-value="R&B">R&B</div>
+      <div class="tag" data-cat="genre" data-value="Trap">Trap</div>
+      <div class="tag" data-cat="genre" data-value="Trance">Trance</div>
+      <div class="tag" data-cat="genre" data-value="Deep House">Deep House</div>
+      <div class="tag" data-cat="genre" data-value="Jazz">爵士</div>
+      <div class="tag" data-cat="genre" data-value="Classical">古典</div>
+      <div class="tag" data-cat="genre" data-value="Opera">歌劇</div>
+      <div class="tag" data-cat="genre" data-value="Anime OST">動漫 OST</div>
+      <div class="tag" data-cat="genre" data-value="Epic Orchestral">史詩管弦</div>
+      <div class="tag" data-cat="genre" data-value="Cinematic Score">電影配樂</div>
+      <div class="tag" data-cat="genre" data-value="Bossa Nova">Bossa Nova</div>
+      <div class="tag" data-cat="genre" data-value="Metal">金屬</div>
+      <div class="tag" data-cat="genre" data-value="Heavy Metal">重金屬</div>
+      <div class="tag" data-cat="genre" data-value="Blues">藍調</div>
+      <div class="tag" data-cat="genre" data-value="Latin">拉丁</div>
+      <div class="tag" data-cat="genre" data-value="Samba">桑巴</div>
+      <div class="tag" data-cat="genre" data-value="Ballad">民謠抒情</div>
+      <div class="tag" data-cat="genre" data-value="Dance">舞曲</div>
+      <div class="tag" data-cat="genre" data-value="Disco">迪斯科</div>
+      <div class="tag" data-cat="genre" data-value="Disco Funk">迪斯科放克</div>
+      <div class="tag" data-cat="genre" data-value="Reggae">雷鬼</div>
+      <div class="tag" data-cat="genre" data-value="Electronic">電子</div>
+      <div class="tag" data-cat="genre" data-value="Dubstep">電子配音</div>
+      <div class="tag" data-cat="genre" data-value="Country">鄉村</div>
+      <div class="tag" data-cat="genre" data-value="Bluegrass">藍草</div>
+      <div class="tag" data-cat="genre" data-value="Afro-Cuban">非洲古巴</div>
+      <div class="tag" data-cat="genre" data-value="Dance Pop">舞曲流行</div>
+    </div>
+  </div>
+
+  <!-- 樂器 -->
+  <div class="category">
+    <div class="category-label">樂器 Instruments</div>
+
+    <div class="sub-label">🇨🇳 中式</div>
+    <div class="tags">
+      <div class="tag" data-cat="inst" data-value="Guzheng">古箏</div>
+      <div class="tag" data-cat="inst" data-value="Pipa">琵琶</div>
+      <div class="tag" data-cat="inst" data-value="Erhu">二胡</div>
+      <div class="tag" data-cat="inst" data-value="Dizi Flute">笛子</div>
+      <div class="tag" data-cat="inst" data-value="Xiao Flute">簫</div>
+      <div class="tag" data-cat="inst" data-value="Suona">嗩吶</div>
+      <div class="tag" data-cat="inst" data-value="Yangqin">揚琴</div>
+      <div class="tag" data-cat="inst" data-value="Guqin">古琴</div>
+      <div class="tag" data-cat="inst" data-value="Sheng">笙</div>
+      <div class="tag" data-cat="inst" data-value="Chinese Opera Percussion">戲腔鑼鼓</div>
+    </div>
+
+    <div class="sub-label">🇯🇵 日式</div>
+    <div class="tags">
+      <div class="tag" data-cat="inst" data-value="Taiko Drum">太鼓</div>
+      <div class="tag" data-cat="inst" data-value="Shamisen">三味線</div>
+      <div class="tag" data-cat="inst" data-value="Koto">箏（日式）</div>
+      <div class="tag" data-cat="inst" data-value="Shakuhachi">尺八</div>
+      <div class="tag" data-cat="inst" data-value="Biwa">琵琶（日式）</div>
+    </div>
+
+    <div class="sub-label">🎻 西式弦樂</div>
+    <div class="tags">
+      <div class="tag" data-cat="inst" data-value="Violin">小提琴</div>
+      <div class="tag" data-cat="inst" data-value="Viola">中提琴</div>
+      <div class="tag" data-cat="inst" data-value="Cello">大提琴</div>
+      <div class="tag" data-cat="inst" data-value="Double Bass">低音提琴</div>
+      <div class="tag" data-cat="inst" data-value="String Ensemble">弦樂組</div>
+      <div class="tag" data-cat="inst" data-value="Harp">豎琴</div>
+      <div class="tag" data-cat="inst" data-value="Acoustic Guitar">木吉他</div>
+      <div class="tag" data-cat="inst" data-value="Electric Guitar">電吉他</div>
+      <div class="tag" data-cat="inst" data-value="Bass Guitar">貝斯</div>
+    </div>
+
+    <div class="sub-label">🎺 西式管樂</div>
+    <div class="tags">
+      <div class="tag" data-cat="inst" data-value="Flute">長笛</div>
+      <div class="tag" data-cat="inst" data-value="Clarinet">單簧管</div>
+      <div class="tag" data-cat="inst" data-value="Oboe">雙簧管</div>
+      <div class="tag" data-cat="inst" data-value="Trumpet">小號</div>
+      <div class="tag" data-cat="inst" data-value="Trombone">長號</div>
+      <div class="tag" data-cat="inst" data-value="French Horn">法國號</div>
+      <div class="tag" data-cat="inst" data-value="Saxophone">薩克斯風</div>
+      <div class="tag" data-cat="inst" data-value="Tuba">低音號</div>
+    </div>
+
+    <div class="sub-label">🥁 打擊／鍵盤</div>
+    <div class="tags">
+      <div class="tag" data-cat="inst" data-value="Drum Kit">鼓組</div>
+      <div class="tag" data-cat="inst" data-value="808 Drums">808 鼓</div>
+      <div class="tag" data-cat="inst" data-value="Timpani">定音鼓</div>
+      <div class="tag" data-cat="inst" data-value="Xylophone">木琴</div>
+      <div class="tag" data-cat="inst" data-value="Piano">鋼琴</div>
+      <div class="tag" data-cat="inst" data-value="Pipe Organ">管風琴</div>
+      <div class="tag" data-cat="inst" data-value="Harpsichord">大鍵琴</div>
+    </div>
+
+    <div class="sub-label">🌐 其他</div>
+    <div class="tags">
+      <div class="tag" data-cat="inst" data-value="Synthesizer">合成器</div>
+      <div class="tag" data-cat="inst" data-value="Epic Choir">史詩合唱</div>
+      <div class="tag" data-cat="inst" data-value="Sitar">西塔琴（印度）</div>
+      <div class="tag" data-cat="inst" data-value="Tabla">塔布拉鼓（印度）</div>
+      <div class="tag" data-cat="inst" data-value="Steel Drum">鋼鼓（加勒比）</div>
+      <div class="tag" data-cat="inst" data-value="Didgeridoo">迪吉里杜管（澳洲）</div>
+    </div>
+
+    <div class="sub-label">🔔 心靈／佛教</div>
+    <div class="tags">
+      <div class="tag" data-cat="inst" data-value="Singing Bowl, crystal bowl resonance">頌缽</div>
+      <div class="tag" data-cat="inst" data-value="Wooden Fish, Buddhist percussion">木魚</div>
+      <div class="tag" data-cat="inst" data-value="Tongue Drum, steel tongue drum, ethereal">空靈鼓</div>
+      <div class="tag" data-cat="inst" data-value="Tibetan Bell, tingsha">藏式鈴鐺</div>
+      <div class="tag" data-cat="inst" data-value="Handpan, hang drum, meditative">手碟</div>
+      <div class="tag" data-cat="inst" data-value="Buddhist chanting, monk chant, Om">梵唱</div>
+      <div class="tag" data-cat="inst" data-value="Temple Bell, zen bell">寺廟鐘聲</div>
+      <div class="tag" data-cat="inst" data-value="Wind Chime, nature ambience">風鈴</div>
+    </div>
+
+    <div class="sub-label">🎸 不插電／人聲樂器</div>
+    <div class="tags">
+      <div class="tag" data-cat="inst" data-value="Cajon, box drum, flamenco percussion">木箱鼓</div>
+      <div class="tag" data-cat="inst" data-value="Acappella, vocal percussion, beatbox, no instruments">阿卡貝拉</div>
+      <div class="tag" data-cat="inst" data-value="Beatbox, vocal drums, mouth percussion">人聲節拍</div>
+      <div class="tag" data-cat="inst" data-value="Finger Snapping, clapping, body percussion">指響／拍掌</div>
+      <div class="tag" data-cat="inst" data-value="Acoustic guitar, fingerpicked, unplugged">木吉他指彈</div>
+      <div class="tag" data-cat="inst" data-value="Ukulele, light, cheerful">烏克麗麗</div>
+      <div class="tag" data-cat="inst" data-value="Kalimba, thumb piano, delicate">卡林巴琴</div>
+      <div class="tag" data-cat="inst" data-value="Harmonica, blues harp">口琴</div>
+      <div class="tag" data-cat="inst" data-value="Accordion, folk, vintage">手風琴</div>
+      <div class="tag" data-cat="inst" data-value="Jaw Harp, mouth harp, folk">口弦琴</div>
+    </div>
+  </div>
+
+  <!-- 速度 -->
+  <div class="category">
+    <div class="category-label">速度 Tempo</div>
+    <div class="tags" id="tempo">
+      <div class="tag" data-cat="tempo" data-value="60 BPM, slow">60 BPM 緩慢</div>
+      <div class="tag" data-cat="tempo" data-value="80 BPM, relaxed">80 BPM 舒緩</div>
+      <div class="tag" data-cat="tempo" data-value="95 BPM, moderate">95 BPM 中迷</div>
+      <div class="tag" data-cat="tempo" data-value="120 BPM, upbeat">120 BPM 輕快</div>
+      <div class="tag" data-cat="tempo" data-value="130 BPM, fast">130 BPM 快速</div>
+      <div class="tag" data-cat="tempo" data-value="140 BPM, intense">140 BPM 激烈</div>
+    </div>
+  </div>
+
+  <!-- 氛圍 -->
+  <div class="category">
+    <div class="category-label">氛圍 Mood</div>
+    <div class="tags" id="mood">
+      <div class="tag" data-cat="mood" data-value="Ethereal">空靈</div>
+      <div class="tag" data-cat="mood" data-value="Melancholic">憂鬱</div>
+      <div class="tag" data-cat="mood" data-value="Epic">史詩</div>
+      <div class="tag" data-cat="mood" data-value="Dark">黑暗</div>
+      <div class="tag" data-cat="mood" data-value="Intense">激烈</div>
+      <div class="tag" data-cat="mood" data-value="Romantic">浪漫</div>
+      <div class="tag" data-cat="mood" data-value="Mysterious">神秘</div>
+      <div class="tag" data-cat="mood" data-value="Rebellious">反叛</div>
+      <div class="tag" data-cat="mood" data-value="Calm">平靜</div>
+      <div class="tag" data-cat="mood" data-value="Seductive">魅惑</div>
+      <div class="tag" data-cat="mood" data-value="Groovy">律動</div>
+      <div class="tag" data-cat="mood" data-value="Cinematic">電影感</div>
+      <div class="tag" data-cat="mood" data-value="Nostalgic">懷舊</div>
+      <div class="tag" data-cat="mood" data-value="Majestic">磅礡</div>
+      <div class="tag" data-cat="mood" data-value="Emotional">深情</div>
+      <div class="tag" data-cat="mood" data-value="Aggressive">攻擊性</div>
+      <div class="tag" data-cat="mood" data-value="Upbeat">活力</div>
+      <div class="tag" data-cat="mood" data-value="Energetic">充滿能量</div>
+      <div class="tag" data-cat="mood" data-value="Lazy">慵懶</div>
+      <div class="tag" data-cat="mood" data-value="laid-back">拖拍</div>
+      <div class="tag" data-cat="mood" data-value="Danceable">舞動感</div>
+      <div class="tag" data-cat="mood" data-value="Festive">節慶感</div>
+      <div class="tag" data-cat="mood" data-value="Syncopated">異拍感</div>
+      <div class="tag" data-cat="mood" data-value="Atmospheric">氛圍感</div>
+      <div class="tag" data-cat="mood" data-value="Doom">末日感</div>
+      <div class="tag" data-cat="mood" data-value="Dramatic">戲劇性</div>
+    </div>
+  </div>
+
+  <!-- 聲音類型 -->
+  <div class="category">
+    <div class="category-label">聲音類型 Sound Type</div>
+    <div class="tags">
+      <div class="tag" data-cat="stype" data-value="[acoustic]">原聲</div>
+      <div class="tag" data-cat="stype" data-value="[Electric]">電聲</div>
+      <div class="tag" data-cat="stype" data-value="[Digital]">數字音效</div>
+      <div class="tag" data-cat="stype" data-value="[Live]">現場音效</div>
+      <div class="tag" data-cat="stype" data-value="[studio]">錄音棚音效</div>
+      <div class="tag" data-cat="stype" data-value="[Unplugged]">不插電</div>
+      <div class="tag" data-cat="stype" data-value="[Amplified]">擴音</div>
+      <div class="tag" data-cat="stype" data-value="[Layered]">分層音效</div>
+      <div class="tag" data-cat="stype" data-value="[Echoed]">回聲效果</div>
+      <div class="tag" data-cat="stype" data-value="[Distorted]">失真音效</div>
+      <div class="tag" data-cat="stype" data-value="[Stereo]">立體聲</div>
+      <div class="tag" data-cat="stype" data-value="Background music">背景音樂</div>
+      <div class="tag" data-cat="stype" data-value="Jingle">廣告歌</div>
+      <div class="tag" data-cat="stype" data-value="Elevator music">電梯音樂</div>
+    </div>
+  </div>
+
+  <!-- 人聲 -->
+  <div class="category">
+    <div class="category-label">人聲 Vocals</div>
+    <div class="tags" id="vocal">
+      <div class="tag" data-cat="vocal" data-value="Female Vocal">女聲</div>
+      <div class="tag" data-cat="vocal" data-value="Male Vocal">男聲</div>
+      <div class="tag" data-cat="vocal" data-value="Male Female Duet">男女對唱</div>
+      <div class="tag" data-cat="vocal" data-value="Soprano">女高音</div>
+      <div class="tag" data-cat="vocal" data-value="Deep Male Vocal">低沉男聲</div>
+      <div class="tag" data-cat="vocal" data-value="Breathy Female Vocal">氣聲女聲</div>
+      <div class="tag" data-cat="vocal" data-value="Seductive Female Vocal">魅惑女聲</div>
+      <div class="tag" data-cat="vocal" data-value="Powerful Female Vocal">爆發力女聲</div>
+      <div class="tag" data-cat="vocal" data-value="Male Rap Vocal">男聲說唱</div>
+      <div class="tag" data-cat="vocal" data-value="Chinese Opera Style Vocal">戲腔</div>
+      <div class="tag" data-cat="vocal" data-value="Instrumental, no vocals">純演奏（無人聲）</div>
+    </div>
+  </div>
+
+  <!-- 語言 -->
+  <div class="category">
+    <div class="category-label">語言 Language</div>
+    <div class="tags" id="lang">
+      <div class="tag" data-cat="lang" data-value="Mandarin Chinese lyrics">國語</div>
+      <div class="tag" data-cat="lang" data-value="Cantonese lyrics">粵語</div>
+      <div class="tag" data-cat="lang" data-value="Japanese lyrics">日語</div>
+      <div class="tag" data-cat="lang" data-value="English lyrics">英語</div>
+      <div class="tag" data-cat="lang" data-value="Korean lyrics">韓語</div>
+      <div class="tag" data-cat="lang" data-value="multilingual lyrics">多語混搭</div>
+    </div>
+  </div>
+
+  <!-- 音質控制 -->
+  <div class="category">
+    <div class="category-label">音質控制 Quality</div>
+    <div class="tags">
+      <div class="tag" data-cat="quality">[QUALITY:MAX]</div>
+      <div class="tag" data-cat="quality">[VOCAL_CLARITY:MAX]</div>
+      <div class="tag" data-cat="quality">[HIGH_FIDELITY]</div>
+      <div class="tag" data-cat="quality">[INSTRUMENT_SEPARATION:MAX]</div>
+    </div>
+  </div>
+
+  <!-- 節奏鎖定 -->
+  <div class="category">
+    <div class="category-label">節奏鎖定 Beat Lock</div>
+    <div class="tags">
+      <div class="tag" data-cat="bpm">[BPM:60]</div>
+      <div class="tag" data-cat="bpm">[BPM:80]</div>
+      <div class="tag" data-cat="bpm">[BPM:95]</div>
+      <div class="tag" data-cat="bpm">[BPM:120]</div>
+      <div class="tag" data-cat="bpm">[BPM:130]</div>
+      <div class="tag" data-cat="bpm">[BPM:140]</div>
+      <div class="tag" data-cat="beatlock">[BEAT_LOCK:ON]</div>
+    </div>
+  </div>
+
+  <!-- 人聲風格 -->
+  <div class="category">
+    <div class="category-label">人聲風格 Vocal Style</div>
+
+    <div class="sub-label">👩 女聲</div>
+    <div class="tags">
+      <div class="tag" data-cat="vstyle">[VOCAL_STYLE:FEMALE_SWEET]</div>
+      <div class="tag" data-cat="vstyle">[VOCAL_STYLE:FEMALE_COOL]</div>
+      <div class="tag" data-cat="vstyle">[VOCAL_STYLE:FEMALE_POWER]</div>
+      <div class="tag" data-cat="vstyle">[VOCAL_STYLE:FEMALE_MELLOW]</div>
+      <div class="tag" data-cat="vstyle">[VOCAL_STYLE:FEMALE_VIBRANT]</div>
+    </div>
+
+    <div class="sub-label">👨 男聲</div>
+    <div class="tags">
+      <div class="tag" data-cat="vstyle">[VOCAL_STYLE:MALE_SMOOTH]</div>
+      <div class="tag" data-cat="vstyle">[VOCAL_STYLE:MALE_HOARSE]</div>
+      <div class="tag" data-cat="vstyle">[VOCAL_STYLE:MALE_POWER]</div>
+      <div class="tag" data-cat="vstyle">[VOCAL_STYLE:MALE_DEEP]</div>
+      <div class="tag" data-cat="vstyle">[VOCAL_STYLE:MALE_BREEZY]</div>
+    </div>
+
+    <div class="sub-label">🎵 音域</div>
+    <div class="tags">
+      <div class="tag" data-cat="vrange">[VOCAL_RANGE:LOW]</div>
+      <div class="tag" data-cat="vrange">[VOCAL_RANGE:MID]</div>
+      <div class="tag" data-cat="vrange">[VOCAL_RANGE:HIGH]</div>
+    </div>
+  </div>
+
+  <!-- 人聲真實感 -->
+  <div class="category">
+    <div class="category-label">人聲真實感 Vocal Texture</div>
+    <div class="tags">
+      <div class="tag" data-cat="vtex" data-value="breathiness, natural breath intake">自然氣口感</div>
+      <div class="tag" data-cat="vtex" data-value="vocal fry, slight rasp">喉音撕裂感</div>
+      <div class="tag" data-cat="vtex" data-value="slurring, connected syllables">連讀吞音</div>
+      <div class="tag" data-cat="vtex" data-value="natural pitch variation, no autotune">無修音自然音準</div>
+      <div class="tag" data-cat="vtex" data-value="true-false voice transition, mixed voice">真假音無縫轉換</div>
+      <div class="tag" data-cat="vtex" data-value="proximity effect, close mic warmth">麥克風近距感</div>
+      <div class="tag" data-cat="vtex" data-value="crying voice, slight tremolo">哭腔微顫</div>
+      <div class="tag" data-cat="vtex" data-value="nasal resonance">鼻音共鳴</div>
+      <div class="tag" data-cat="vtex" data-value="rubato, flexible tempo">彈性節拍感</div>
+      <div class="tag" data-cat="vtex" data-value="chest resonance, full body tone">胸腔共鳴厚度</div>
+      <div class="tag" data-cat="vtex" data-value="live unedited vocal, raw performance">未修音現場感</div>
+    </div>
+  </div>
+
+  <!-- 聽覺場景 -->
+  <div class="category">
+    <div class="category-label">聽覺場景 Scene</div>
+    <div class="tags">
+      <div class="tag" data-cat="scene" data-value="cyberpunk, industrial noise, glitch effects, 8-bit lo-fi">賽博龐克</div>
+      <div class="tag" data-cat="scene" data-value="tape hiss, vinyl warmth, city pop, analog synth">金曲黑膠質感</div>
+      <div class="tag" data-cat="scene" data-value="psychedelic, dissonant chords, reverse reverb, experimental">迷幻實驗</div>
+      <div class="tag" data-cat="scene" data-value="lo-fi white noise, vinyl crackle, street ambient noise">原聲紀實感</div>
+      <div class="tag" data-cat="scene" data-value="transparent piano, soft acoustic guitar, delicate reverb, romantic">浪漫愛情氛圍</div>
+      <div class="tag" data-cat="scene" data-value="blues guitar, AM radio tone, desert reverb, motel neon synth">公路片美學</div>
+      <div class="tag" data-cat="scene" data-value="morning mist, airy high frequency, soft natural reverb">晨霧聲場</div>
+      <div class="tag" data-cat="scene" data-value="single instrument spotlight, sparse arrangement, minimal">極簡留白</div>
+    </div>
+  </div>
+
+  <!-- 聲學美學 -->
+  <div class="category">
+    <div class="category-label">聲學美學 Sonic Aesthetic</div>
+    <div class="tags">
+      <div class="tag" data-cat="sonic" data-value="cold synthesizer, music box timbre, ethereal, spacious">冷色調音效</div>
+      <div class="tag" data-cat="sonic" data-value="lo-fi distortion, ambient noise, vintage feel">Lo-Fi 失真調</div>
+      <div class="tag" data-cat="sonic" data-value="warm tube saturation, analog warmth, vintage pop">暖管飽和度</div>
+      <div class="tag" data-cat="sonic" data-value="muddy bass, 808 distortion, heavy sub bass">泥濘重低音</div>
+      <div class="tag" data-cat="sonic" data-value="metallic hi-hat shimmer, bright cymbal, crisp triangle">金屬高光</div>
+      <div class="tag" data-cat="sonic" data-value="airy high frequency, transparent mix, spacious reverb">空氣感高頻</div>
+      <div class="tag" data-cat="sonic" data-value="hall reverb, spring reverb, room ambience">空間混響</div>
+      <div class="tag" data-cat="sonic" data-value="pump compression, sidechain effect">壓縮泵浦感</div>
+    </div>
+  </div>
+
+  <!-- 高級編曲 -->
+  <div class="category">
+    <div class="category-label">高級編曲 Advanced</div>
+    <div class="tags">
+      <div class="tag" data-cat="adv" data-value="staccato strings, sharp bowing, punctuated rhythm">弦樂強斷奏</div>
+      <div class="tag" data-cat="adv" data-value="crescendo, building intensity, dramatic swell">戲劇性漸強</div>
+      <div class="tag" data-cat="adv" data-value="feedback guitar, livehouse energy, crowd noise">現場音箱嘯叫</div>
+      <div class="tag" data-cat="adv" data-value="dynamic BPM shift, tempo drift, rubato">動態速度偏移</div>
+      <div class="tag" data-cat="adv" data-value="natural pause, rest, breath space">自然休止留白</div>
+      <div class="tag" data-cat="adv" data-value="distorted guitar harmonics, tube amp breakup">失真吉他泛音</div>
+      <div class="tag" data-cat="adv" data-value="bass string squeak, pluck texture, organic">貝斯弦摩擦聲</div>
+      <div class="tag" data-cat="adv" data-value="choir overtone layer, sacred choir pad">聖詠合唱泛音</div>
+      <div class="tag" data-cat="adv" data-value="reverse reverb, backwards effect, dreamlike">空間反向播放</div>
+    </div>
+  </div>
+
+  <div style="height: 130px;"></div>
+
+  <!-- 輸出 -->
+  <div class="output-area">
+    <div class="output-box" id="style-output">尚未選取任何標籤…</div>
+    <div class="output-actions">
+      <button class="btn btn-secondary" onclick="randomStyle()">🎲 試試好手氣</button>
+      <button class="btn btn-primary" onclick="copyStyle()">複製</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════ 頁面二：歌詞編輯器 ═══════════ -->
+<div class="page" id="page-lyrics">
+  <div class="page-header">
+    <div class="page-title">✍️ 歌詞編輯器</div>
+    <div class="page-desc">貼上歌詞或逐行輸入，為每行加上標籤，再讓 AI 補全</div>
+  </div>
+
+  <div class="paste-area" id="paste-area">
+    <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px">📋 貼上整首歌詞，自動拆行</div>
+    <textarea id="paste-input" placeholder="把整首歌詞貼在這裡，每行自動分開…"></textarea>
+    <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="importLyrics()">匯入歌詞</button>
+  </div>
+
+  <div class="lyrics-editor" id="lyrics-editor">
+    <!-- 由 JS 動態生成 -->
+  </div>
+
+  <button class="add-row-btn" onclick="addLyricRow()">＋ 新增一行</button>
+
+  <div style="height: 160px;"></div>
+
+  <!-- 輸出 -->
+  <div class="lyrics-output-area">
+    <div class="lyrics-output-box" id="lyrics-output">尚未輸入歌詞…</div>
+    <div class="output-actions" style="flex-wrap:wrap;gap:8px">
+      <button class="btn btn-ghost" onclick="clearLyrics()">清除</button>
+      <button class="btn btn-ai" id="ai-btn" onclick="aiCompleteTags()">✨ AI 補全標籤</button>
+      <button class="btn btn-primary" onclick="copyLyrics()">複製歌詞</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="copy-toast" id="toast">✓ 已複製</div>
+
+<script>
+// ── API Key 管理 ──
+const KEYS = { anthropic: '', openai: '' };
+
+function initKeys() {
+  ['anthropic', 'openai'].forEach(p => {
+    const stored = localStorage.getItem('suno_key_' + p);
+    if (stored) {
+      KEYS[p] = stored;
+      const input = document.getElementById('key-' + p);
+      if (input) input.placeholder = p === 'anthropic' ? 'sk-ant-••••••（已儲存）' : 'sk-••••••（已儲存）';
+    }
+  });
+  updateKeyStatus();
+}
+
+function saveKey(provider) {
+  const input = document.getElementById('key-' + provider);
+  const val = input.value.trim();
+  if (!val) return;
+  KEYS[provider] = val;
+  localStorage.setItem('suno_key_' + provider, val);
+  input.value = '';
+  input.placeholder = provider === 'anthropic' ? 'sk-ant-••••••（已儲存）' : 'sk-••••••（已儲存）';
+  updateKeyStatus();
+}
+
+function clearKey(provider) {
+  KEYS[provider] = '';
+  localStorage.removeItem('suno_key_' + provider);
+  const input = document.getElementById('key-' + provider);
+  input.value = '';
+  input.placeholder = provider === 'anthropic' ? 'sk-ant-…' : 'sk-…';
+  updateKeyStatus();
+}
+
+function updateKeyStatus() {
+  const status = document.getElementById('key-status');
+  const hasAnt = !!KEYS.anthropic;
+  const hasOAI = !!KEYS.openai;
+  if (!hasAnt && !hasOAI) {
+    status.textContent = '尚未設定任何 Key';
+    status.className = 'key-status';
+  } else {
+    const parts = [];
+    if (hasAnt) parts.push('Anthropic ✓');
+    if (hasOAI) parts.push('OpenAI ✓');
+    status.textContent = parts.join('　');
+    status.className = 'key-status ok';
+  }
+}
+
+function getKey() {
+  const provider = document.getElementById('ai-provider').value;
+  return { provider, key: KEYS[provider] };
+}
+
+// ── 頁面切換 ──
+function switchPage(p) {
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('page-' + p).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ── 風格標籤 ──
+document.querySelectorAll('#page-style .tag').forEach(tag => {
+  tag.addEventListener('click', function() {
+    this.classList.toggle('active');
+    updateStyleOutput();
+  });
+});
+
+function updateStyleOutput() {
+  const active = [...document.querySelectorAll('#page-style .tag.active')].map(t => t.dataset.value || t.textContent);
+  const box = document.getElementById('style-output');
+  if (active.length === 0) {
+    box.textContent = '尚未選取任何標籤…';
+    box.classList.remove('has-content');
+  } else {
+    box.textContent = active.join(', ');
+    box.classList.add('has-content');
+  }
+}
+
+function randomStyle() {
+  document.querySelectorAll('#page-style .tag').forEach(t => t.classList.remove('active'));
+  const cats = {};
+  document.querySelectorAll('#page-style .tag').forEach(t => {
+    const c = t.dataset.cat;
+    if (!cats[c]) cats[c] = [];
+    cats[c].push(t);
+  });
+  Object.entries(cats).forEach(([cat, tags]) => {
+    if (cat === 'inst') {
+      // 樂器選 2~3 個
+      const n = 2 + Math.floor(Math.random() * 2);
+      const shuffled = [...tags].sort(() => Math.random() - 0.5);
+      shuffled.slice(0, n).forEach(t => t.classList.add('active'));
+    } else if (cat === 'mood') {
+      // 氛圍選 1~2 個
+      const n = 1 + Math.floor(Math.random() * 2);
+      const shuffled = [...tags].sort(() => Math.random() - 0.5);
+      shuffled.slice(0, n).forEach(t => t.classList.add('active'));
+    } else {
+      // 其他單選
+      const pick = tags[Math.floor(Math.random() * tags.length)];
+      pick.classList.add('active');
+    }
+  });
+  updateStyleOutput();
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast()).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try { document.execCommand('copy'); showToast(); } catch(e) {}
+  document.body.removeChild(ta);
+}
+
+function copyStyle() {
+  const text = document.getElementById('style-output').textContent;
+  if (text === '尚未選取任何標籤…') return;
+  copyText(text);
+}
+
+function copyLyrics() {
+  const text = document.getElementById('lyrics-output').textContent;
+  if (text === '尚未輸入歌詞…') return;
+  copyText(text);
+}
+
+function importLyrics() {
+  const text = document.getElementById('paste-input').value.trim();
+  if (!text) return;
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+  lines.forEach(line => addLyricRow(line));
+  document.getElementById('paste-input').value = '';
+  updateLyricsOutput();
+  setTimeout(() => { document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }, 150);
+}
+
+// ── 歌詞編輯器 ──
+const LYRIC_TAGS = [
+  { group: '段落結構', tags: [
+    {zh:'[主歌]', en:'[verse]'}, {zh:'[悲傷主歌]', en:'[sad verse]'}, {zh:'[說唱主歌]', en:'[rapped verse]'},
+    {zh:'[副歌]', en:'[chorus]'}, {zh:'[橋段]', en:'[bridge]'}, {zh:'[反調]', en:'[Refrain]'},
+    {zh:'[前奏]', en:'[intro]'}, {zh:'[純樂器前奏]', en:'[instrumental intro]'}, {zh:'[鋼琴前奏]', en:'[piano intro]'},
+    {zh:'[尾奏]', en:'[outro]'}, {zh:'[淡出結尾]', en:'[outro and fade out]'}, {zh:'[大結局]', en:'[big finish]'},
+    {zh:'[終曲]', en:'[finale]'}, {zh:'[結束]', en:'[end]'}, {zh:'[淡出至結束]', en:'[fade to end]'},
+    {zh:'[導歌]', en:'[pre-chorus]'}, {zh:'[鉤子]', en:'[hook]'}, {zh:'[朗朗上口鉤]', en:'[catchy hook]'},
+    {zh:'[插曲]', en:'[Interlude]'}, {zh:'[器樂插曲]', en:'[Instrumental Interlude]'},
+    {zh:'[休息]', en:'[Break]'}, {zh:'[構建]', en:'[Build]'}, {zh:'[低音下墜]', en:'[Bass Drop]'}
+  ]},
+  { group: '唱法', tags: [
+    {zh:'[耳語/低語]', en:'[Whisper]'}, {zh:'[假聲]', en:'[Falsetto]'}, {zh:'[強力唱法]', en:'[Belting]'},
+    {zh:'[顫音]', en:'[Vibrato]'}, {zh:'[氣聲]', en:'[Breathy]'}, {zh:'[結巴/斷奏]', en:'[Stutter]'},
+    {zh:'[嘶吼/黑嗓]', en:'[Screaming]'}, {zh:'[電音修聲]', en:'[Autotuned vocal]'},
+    {zh:'[清唱]', en:'[Acappella]'}, {zh:'[空氣感]', en:'[High Airiness]'},
+    {zh:'[說話]', en:'[Spoken Word]'}, {zh:'[旁白]', en:'[Narration]'},
+    {zh:'[說唱]', en:'[rap]'}, {zh:'[即興]', en:'[Ad-libs]'}
+  ]},
+  { group: '人聲編排', tags: [
+    {zh:'[背景人聲]', en:'[Backing Vocals]'}, {zh:'[和聲]', en:'[Harmonies]'},
+    {zh:'[合唱團]', en:'[Choir]'}, {zh:'[福音合唱]', en:'[Gospel Choir]'},
+    {zh:'[雙人對唱]', en:'[Duet]'}, {zh:'[增加和聲]', en:'[Add Harmony]'},
+    {zh:'[現場演出]', en:'[Raw/Live Performance]'}, {zh:'[一唱一和]', en:'[Call and Response]'}
+  ]},
+  { group: '情緒', tags: [
+    {zh:'[深情]', en:'[Emotional]'}, {zh:'[攻擊性]', en:'[Aggressive]'},
+    {zh:'[憂鬱]', en:'[Melancholic]'}, {zh:'[活力]', en:'[Upbeat]'},
+    {zh:'[充滿能量]', en:'[Energetic]'}, {zh:'[慵懶]', en:'[Lazy]'},
+    {zh:'[拖拍]', en:'[laid-back]'}, {zh:'[憤怒]', en:'[angry]'},
+    {zh:'[悲傷]', en:'[sad]'}, {zh:'[喜悅]', en:'[joyful]'},
+    {zh:'[戲劇]', en:'[dramatic]'}, {zh:'[溫柔]', en:'[tender]'},
+    {zh:'[空靈]', en:'[Ethereal]'}, {zh:'[激烈]', en:'[Intense]'},
+    {zh:'[神秘]', en:'[Mysterious]'}, {zh:'[浪漫]', en:'[Romantic]'}
+  ]},
+  { group: '進階控制', tags: [
+    {zh:'[靜音]', en:'[Silence]'}, {zh:'[停止]', en:'[Stop]'}, {zh:'[暫停]', en:'[Pause]'},
+    {zh:'[升調]', en:'[Key Change]'}, {zh:'[轉調]', en:'[Modulation]'},
+    {zh:'[加速]', en:'[Tempo Up]'}, {zh:'[漸快]', en:'[Accelerando]'},
+    {zh:'[減速]', en:'[Slow Down]'}, {zh:'[淡出]', en:'[Fade Out]'}
+  ]},
+  { group: '音效', tags: [
+    {zh:'[回聲]', en:'[echo]'}, {zh:'[跳音]', en:'[staccato]'}
+  ]},
+  { group: '器樂', tags: [
+    {zh:'[器樂間奏]', en:'[instrumental break]'}, {zh:'[旋律插曲]', en:'[melodic interlude]'},
+    {zh:'[打擊樂斷奏]', en:'[Percussion Break]'}, {zh:'[吉他獨奏]', en:'[guitar solo]'},
+    {zh:'[指法吉他獨奏]', en:'[Fingerstyle Guitar Solo]'}, {zh:'[獨奏]', en:'[solo]'},
+    {zh:'[鼓填充]', en:'[drum fill]'}, {zh:'[鋼琴間奏]', en:'[piano interlude]'},
+    {zh:'[旋律低音]', en:'[Melodic Bass]'}, {zh:'[切分音低音]', en:'[Syncopated Bass]'}
+  ]},
+  { group: '音質控制', tags: [
+    {zh:'[最高音質]', en:'[QUALITY:MAX]'}, {zh:'[人聲清晰]', en:'[VOCAL_CLARITY:MAX]'},
+    {zh:'[高保真]', en:'[HIGH_FIDELITY]'}, {zh:'[樂器分離]', en:'[INSTRUMENT_SEPARATION:MAX]'}
+  ]},
+  { group: '節奏鎖定', tags: [
+    {zh:'[60 BPM]', en:'[BPM:60]'}, {zh:'[80 BPM]', en:'[BPM:80]'}, {zh:'[95 BPM]', en:'[BPM:95]'},
+    {zh:'[120 BPM]', en:'[BPM:120]'}, {zh:'[130 BPM]', en:'[BPM:130]'}, {zh:'[140 BPM]', en:'[BPM:140]'},
+    {zh:'[節拍鎖定]', en:'[BEAT_LOCK:ON]'}
+  ]},
+  { group: '女聲風格', tags: [
+    {zh:'[甜美女聲]', en:'[VOCAL_STYLE:FEMALE_SWEET]'}, {zh:'[冷酷女聲]', en:'[VOCAL_STYLE:FEMALE_COOL]'},
+    {zh:'[爆發女聲]', en:'[VOCAL_STYLE:FEMALE_POWER]'}, {zh:'[醇厚女聲]', en:'[VOCAL_STYLE:FEMALE_MELLOW]'},
+    {zh:'[活力女聲]', en:'[VOCAL_STYLE:FEMALE_VIBRANT]'}
+  ]},
+  { group: '男聲風格', tags: [
+    {zh:'[圓潤男聲]', en:'[VOCAL_STYLE:MALE_SMOOTH]'}, {zh:'[沙啞男聲]', en:'[VOCAL_STYLE:MALE_HOARSE]'},
+    {zh:'[爆發男聲]', en:'[VOCAL_STYLE:MALE_POWER]'}, {zh:'[低沉男聲]', en:'[VOCAL_STYLE:MALE_DEEP]'},
+    {zh:'[清爽男聲]', en:'[VOCAL_STYLE:MALE_BREEZY]'}
+  ]},
+  { group: '音域', tags: [
+    {zh:'[低音域]', en:'[VOCAL_RANGE:LOW]'}, {zh:'[中音域]', en:'[VOCAL_RANGE:MID]'}, {zh:'[高音域]', en:'[VOCAL_RANGE:HIGH]'}
+  ]},
+];
+
+let rowCount = 0;
+
+function addLyricRow(defaultText = '') {
+  rowCount++;
+  const idx = rowCount;
+  const editor = document.getElementById('lyrics-editor');
+
+  const row = document.createElement('div');
+  row.className = 'lyric-row';
+  row.dataset.idx = idx;
+
+  const top = document.createElement('div');
+  top.className = 'lyric-top';
+
+  const num = document.createElement('span');
+  num.className = 'lyric-num';
+  num.textContent = idx;
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'lyric-input';
+  input.placeholder = '輸入歌詞…';
+  input.value = defaultText;
+  input.addEventListener('input', updateLyricsOutput);
+
+  const del = document.createElement('button');
+  del.className = 'lyric-del';
+  del.textContent = '×';
+  del.addEventListener('click', () => { row.remove(); updateLyricsOutput(); });
+
+  const expandBtn = document.createElement('button');
+  expandBtn.className = 'lyric-expand-btn';
+  expandBtn.textContent = '＋ 標籤';
+  expandBtn.addEventListener('click', () => {
+    const collapsed = tagsWrapper.classList.toggle('collapsed');
+    expandBtn.textContent = collapsed ? '＋ 標籤' : '－ 標籤';
+  });
+
+  top.appendChild(num);
+  top.appendChild(input);
+  top.appendChild(del);
+  top.appendChild(expandBtn);
+  row.appendChild(top);
+
+  const tagsWrapper = document.createElement('div');
+  tagsWrapper.className = 'lyric-tags-wrapper collapsed';
+
+  let orderCounter = 0;
+
+  LYRIC_TAGS.forEach(group => {
+    const groupTitle = document.createElement('div');
+    groupTitle.className = 'tag-group-title';
+    groupTitle.textContent = group.group;
+    tagsWrapper.appendChild(groupTitle);
+
+    const tagRow = document.createElement('div');
+    tagRow.className = 'lyric-tags';
+
+    group.tags.forEach(tagItem => {
+      const t = document.createElement('span');
+      t.className = 'lyric-tag';
+      t.textContent = tagItem.zh;
+      t.dataset.value = tagItem.en;
+      t.addEventListener('click', () => {
+        if (t.classList.contains('active')) {
+          t.classList.remove('active');
+          delete t.dataset.order;
+        } else {
+          t.classList.add('active');
+          t.dataset.order = ++orderCounter;
+        }
+        updateLyricsOutput();
+      });
+      tagRow.appendChild(t);
+    });
+
+    tagsWrapper.appendChild(tagRow);
+  });
+
+  row.appendChild(tagsWrapper);
+  editor.appendChild(row);
+  input.focus();
+  updateLyricsOutput();
+}
+
+function getLyricRowText(row) {
+  const input = row.querySelector('.lyric-input').value.trim();
+  const activeTags = [...row.querySelectorAll('.lyric-tags-wrapper .lyric-tag.active')]
+    .sort((a, b) => (parseInt(a.dataset.order)||0) - (parseInt(b.dataset.order)||0))
+    .map(t => t.dataset.value || t.textContent);
+  if (!input && activeTags.length === 0) return null;
+  const prefix = activeTags.length > 0 ? activeTags.join('') + '\n' : '';
+  return prefix + input;
+}
+
+function updateLyricsOutput() {
+  const rows = document.querySelectorAll('#lyrics-editor .lyric-row');
+  const lines = [];
+  rows.forEach(row => {
+    const text = getLyricRowText(row);
+    if (text !== null) lines.push(text);
+  });
+
+  const box = document.getElementById('lyrics-output');
+  if (lines.length === 0) {
+    box.textContent = '尚未輸入歌詞…';
+    box.classList.remove('has-content');
+  } else {
+    box.textContent = lines.join('\n');
+    box.classList.add('has-content');
+  }
+}
+
+function clearLyrics() {
+  document.getElementById('lyrics-editor').innerHTML = '';
+  rowCount = 0;
+  updateLyricsOutput();
+}
+
+// ── AI 補全標籤 ──
+async function aiCompleteTags() {
+  const rows = [...document.querySelectorAll('#lyrics-editor .lyric-row')];
+  if (rows.length === 0) return;
+
+  const btn = document.getElementById('ai-btn');
+  btn.disabled = true;
+  btn.textContent = '✨ 分析中…';
+
+  const lyricsData = rows.map((row, i) => {
+    const text = row.querySelector('.lyric-input').value.trim();
+    const tags = [...row.querySelectorAll('.lyric-tags-wrapper .lyric-tag.active')]
+      .map(t => t.dataset.value);
+    return { idx: i, text, tags };
+  }).filter(r => r.text);
+
+  if (lyricsData.length === 0) {
+    btn.disabled = false;
+    btn.textContent = '✨ AI 補全標籤';
+    return;
+  }
+
+  const { provider, key } = getKey();
+  if (!key) {
+    showToast('❌ 請先儲存 ' + (provider === 'anthropic' ? 'Anthropic' : 'OpenAI') + ' Key');
+    btn.disabled = false;
+    btn.textContent = '✨ AI 補全標籤';
+    return;
+  }
+
+  const styleOutput = document.getElementById('style-output').textContent;
+  const hasStyle = styleOutput !== '尚未選取任何標籤…';
+
+  const allTags = [
+    '[verse]','[chorus]','[bridge]','[intro]','[outro]','[pre-chorus]','[hook]',
+    '[sad verse]','[rapped verse]','[instrumental break]','[Build]','[Bass Drop]',
+    '[big finish]','[finale]','[end]','[Fade Out]',
+    '[Whisper]','[Falsetto]','[Belting]','[Vibrato]','[Breathy]','[Stutter]',
+    '[Screaming]','[Autotuned vocal]','[Acappella]','[rap]','[Ad-libs]',
+    '[Spoken Word]','[Narration]','[Backing Vocals]','[Harmonies]','[Choir]',
+    '[Duet]','[Call and Response]',
+    '[Emotional]','[Aggressive]','[Melancholic]','[Upbeat]','[Energetic]',
+    '[Lazy]','[laid-back]','[angry]','[sad]','[joyful]','[dramatic]','[tender]',
+    '[Ethereal]','[Intense]','[Mysterious]','[Romantic]',
+    '[Key Change]','[Slow Down]','[Tempo Up]'
+  ];
+
+  const prompt = `你是 Suno AI 音樂製作專家。${hasStyle ? `整首歌風格設定：${styleOutput}。` : ''}
+
+以下是歌詞，每行附上已選標籤。請：
+1. 為每行補上最適合的標籤（段落結構＋情緒唱法）
+2. ${hasStyle ? '若歌詞標籤與風格衝突，在 conflicts 說明' : ''}
+
+可用標籤：${allTags.join(', ')}
+
+歌詞資料：
+${JSON.stringify(lyricsData, null, 2)}
+
+只回傳 JSON：
+{
+  "tags": [
+    { "idx": 0, "addTags": ["[verse]", "[Breathy]"] },
+    { "idx": 1, "addTags": ["[Emotional]"] }
+  ],
+  "conflicts": "⚠️ 說明衝突（無衝突給空字串）"
+}
+每行最多補 3 個標籤。`;
+
+  try {
+    let raw = '';
+    if (provider === 'anthropic') {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': key,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+      const data = await res.json();
+      raw = data.content?.map(c => c.text || '').join('') || '';
+    } else {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + key
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o',
+          max_tokens: 1000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+      const data = await res.json();
+      raw = data.choices?.[0]?.message?.content || '';
+    }
+
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const result = JSON.parse(clean);
+
+    // 套用標籤
+    const tagsList = result.tags || result;
+    tagsList.forEach(({ idx, addTags }) => {
+      if (!addTags || addTags.length === 0) return;
+      const row = rows[idx];
+      if (!row) return;
+      const wrapper = row.querySelector('.lyric-tags-wrapper');
+      if (!wrapper) return;
+      // 展開標籤列讓使用者看到
+      wrapper.classList.remove('collapsed');
+      const expandBtn = row.querySelector('.lyric-expand-btn');
+      if (expandBtn) expandBtn.textContent = '－ 標籤';
+      addTags.forEach(tagVal => {
+        const tag = [...wrapper.querySelectorAll('.lyric-tag')]
+          .find(t => t.dataset.value === tagVal);
+        if (tag && !tag.classList.contains('active')) {
+          tag.classList.add('active');
+          tag.dataset.order = Date.now() + Math.random();
+        }
+      });
+    });
+
+    updateLyricsOutput();
+
+    // 顯示衝突警告
+    let warnEl = document.getElementById('conflict-warn');
+    if (!warnEl) {
+      warnEl = document.createElement('div');
+      warnEl.id = 'conflict-warn';
+      warnEl.style.cssText = 'font-size:13px;color:#fbbf24;padding:6px 0;line-height:1.6;';
+      const outputBox = document.getElementById('lyrics-output');
+      outputBox.parentNode.insertBefore(warnEl, outputBox);
+    }
+    warnEl.textContent = result.conflicts || '';
+    showToast(result.conflicts ? '✨ 補全完成，有衝突請查看' : '✨ 補全完成');
+
+  } catch (e) {
+    showToast('❌ 失敗：' + (e.message || '請重試'));
+  }
+
+  btn.disabled = false;
+  btn.textContent = '✨ AI 補全標籤';
+}
+
+// ── Toast ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg || '✓ 已複製';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// 初始化
+initKeys();
+</script>
+</body>
+</html>
